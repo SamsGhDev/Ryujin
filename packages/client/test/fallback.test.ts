@@ -29,7 +29,7 @@ it('downloads only once the home screen is shown', async () => {
   page.dispatchEvent(new Event('load'));
   expect(modelOf('okibi')).toBeNull();
   await vi.waitFor(() => expect(modelOf('okibi')).not.toBeNull());
-  expect(download).toHaveBeenCalledTimes(3);
+  expect(download).toHaveBeenCalledTimes(6);
 });
 
 it('gives no model after a failed download, then tries again when asked', async () => {
@@ -39,5 +39,20 @@ it('gives no model after a failed download, then tries again when asked', async 
   await vi.waitFor(() => expect(console.warn).toHaveBeenCalled());
   expect(modelOf('okibi')).toBeNull();
   await vi.waitFor(() => expect(modelOf('okibi')).not.toBeNull());
-  expect(download).toHaveBeenCalledTimes(4);
+  expect(download).toHaveBeenCalledTimes(7);
+});
+
+it('loads hunters without a mask', async () => {
+  serveModel();
+  const { readyModel } = await import('../src/scene/models.ts');
+  page.dispatchEvent(new Event('load'));
+  await vi.waitFor(() => expect(readyModel('soldier')).not.toBeNull());
+  expect(THREE.TextureLoader.prototype.loadAsync).not.toHaveBeenCalledWith('./models/soldier-mask.webp');
+});
+
+it('can be looked at every frame without starting a download', async () => {
+  const download = serveModel();
+  const { readyModel } = await import('../src/scene/models.ts');
+  expect(readyModel('runner')).toBeNull();
+  expect(download).not.toHaveBeenCalled();
 });
