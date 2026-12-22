@@ -17,6 +17,7 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
+    canvas.addEventListener('webglcontextrestored', () => this.refreshShadows());
     this.scene.background = this.sky;
     this.scene.fog = this.fog;
     const { sun } = this;

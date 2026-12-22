@@ -21,7 +21,11 @@ const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 
 window.portrait = async (id) => {
-  while (!modelOf(id)) await new Promise((resolve) => setTimeout(resolve, 50));
+  const limit = performance.now() + 20_000;
+  while (!modelOf(id)) {
+    if (performance.now() > limit) throw new Error(`The model of ${id} did not load`);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
   const { look, from, aim, span } = poses[id];
   const view = new DragonView(id);
   view.face(new THREE.Vector3(look[0], 0, look[1]));

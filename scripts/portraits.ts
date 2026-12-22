@@ -1,15 +1,17 @@
 // Draws the three card portraits from the dragon models: npm run portraits
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
+import type { Browser } from '@playwright/test';
 import { dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { createServer } from 'vite';
 
 const channel = process.env['BROWSER_CHANNEL'];
-const server = await createServer({ root: 'packages/client', server: { port: 5199 }, logLevel: 'error' });
+const server = await createServer({ root: 'packages/client', server: { port: 5199, strictPort: true }, logLevel: 'error' });
 await server.listen();
-const browser = await chromium.launch(channel ? { channel } : {});
+let browser: Browser | undefined;
 try {
+  browser = await chromium.launch(channel ? { channel } : {});
   const page = await browser.newPage();
   await page.goto('http://localhost:5199/portraits.html');
   await page.waitForFunction(() => 'portrait' in window);
@@ -20,6 +22,6 @@ try {
     console.log(`${id}: ${Math.round(bytes.length / 1024)} KB`);
   }
 } finally {
-  await browser.close();
+  await browser?.close();
   await server.close();
 }

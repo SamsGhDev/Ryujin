@@ -65,3 +65,25 @@ it('draws a health bar only for wounded hunters', async () => {
   show(battle);
   expect(meshes.at(-1)!.count).toBe(1);
 });
+
+it('draws every kind of enemy without a model of its own with the built-in one', async () => {
+  const { show, meshes } = await createCrowd();
+  show(battleWith('bearer', 'healer', 'colossus'));
+  expect(models.modelOf).not.toHaveBeenCalled();
+  expect(meshes.filter((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count === 1)).toHaveLength(3);
+});
+
+it('remembers the height of a glider that dies, and lays its shadow on the land', async () => {
+  const { show, meshes, crowd } = await createCrowd();
+  const battle = battleWith('soldier', 'glider');
+  crowd.land = () => 0.34;
+  crowd.remember(battle);
+  show(battle);
+  const shadow = new THREE.Matrix4();
+  const shadows = meshes.find((mesh) => !mesh.geometry.hasAttribute('stride') && mesh.count === 2)!;
+  shadows.getMatrixAt(1, shadow);
+  expect(shadow.elements[13]).toBeCloseTo(0.36);
+  battle.enemies = [];
+  expect(crowd.heightOf(0)).toBe(0);
+  expect(crowd.heightOf(1)).toBeGreaterThan(1);
+});

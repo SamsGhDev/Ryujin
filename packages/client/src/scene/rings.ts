@@ -4,6 +4,8 @@ import { isCalm } from './motion.ts';
 
 const CAPACITY = 48;
 const HEIGHT = 0.14;
+/** Wider rings reach the highlands around them. */
+const WIDE = 1.6;
 const elements = { fire: 0, water: 1, lightning: 2, dust: 3 };
 
 const vertexShader = /* glsl */ `
@@ -79,12 +81,16 @@ const fragmentShader = /* glsl */ `
 
 /** Shockwaves on the ground, under the hunters. */
 export class Rings extends Pool {
+  /** Height of the highlands on this level, which would cut wide rings. */
+  relief = 0;
+
   constructor() {
     super(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).deleteAttribute('normal').deleteAttribute('uv'), CAPACITY, { aAt: 3, aShape: 4 }, { vertexShader, fragmentShader });
     this.object.renderOrder = 1;
   }
 
   burst(element: keyof typeof elements, center: THREE.Vector3, radius: number, span = 0.55, ground = 0): void {
-    this.add(span, { aAt: [center.x, ground + HEIGHT, center.z], aShape: [radius, elements[element], Math.random(), isCalm() ? 1 : 0] });
+    const level = radius > WIDE ? Math.max(ground, this.relief) : ground;
+    this.add(span, { aAt: [center.x, level + HEIGHT, center.z], aShape: [radius, elements[element], Math.random(), isCalm() ? 1 : 0] });
   }
 }

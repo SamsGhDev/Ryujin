@@ -25,6 +25,7 @@ const SIDE = 3;
 export interface Terrain {
   object: THREE.Group;
   update(time: number): void;
+  height(x: number, z: number): number;
 }
 
 function flightLine(level: Level, land: Land): THREE.InstancedMesh | null {
@@ -180,6 +181,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
 
   return {
     object,
+    height: land.height,
     update(time) {
       breeze.value = time;
       (glow.material as THREE.MeshBasicMaterial).opacity = 0.5 + Math.sin(time * 1.7) * 0.08;

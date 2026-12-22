@@ -12,6 +12,9 @@ const walk = (step: string, lift: string): string => /* glsl */ `
 
 // Legs, capes, tails and wings are found by their place on the model, which looks at +Z.
 const gaits: Record<EnemyKind, string> = {
+  bearer: walk('0.1', '0.07'),
+  healer: walk('0.05', '0.03'),
+  colossus: walk('0.16', '0.1'),
   soldier: walk('0.12', '0.08'),
   runner: /* glsl */ `
     ${walk('0.16', '0.1')}

@@ -99,6 +99,11 @@ export class DragonView {
     return null;
   }
 
+  /** True when the downloaded model has arrived since this view was built. */
+  get isOutdated(): boolean {
+    return !this.sky && modelOf(this.id) !== null;
+  }
+
   moveTo(hex: Hex): void {
     this.object.position.copy(hexToWorld(hex));
   }
@@ -106,6 +111,7 @@ export class DragonView {
   ghost(allowed: boolean): void {
     for (const material of this.materials as (THREE.MeshLambertMaterial | THREE.MeshBasicMaterial)[]) {
       material.transparent = true;
+      material.forceSinglePass = true;
       material.opacity = 0.75;
       material.color.set(allowed ? '#ffffff' : '#ff8a80');
     }

@@ -1,4 +1,4 @@
-import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, hexKey, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
@@ -45,6 +45,7 @@ export class Game {
   private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
   private readonly cursor = new HexHighlight('#ffffff', 1, 0.95, 0.06);
   private readonly commands: Command[] = [];
+  private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private pending = 0;
   private time = 0;
@@ -119,9 +120,8 @@ export class Game {
     }
     const check = canPlace(this.battle, dragon, hex);
     if (this.ghost?.id !== dragon) {
-      this.ghost?.dispose();
-      this.ghost = new DragonView(dragon);
-      this.arena.add(this.ghost.object);
+      if (this.ghost) this.ghost.object.visible = false;
+      this.ghost = this.ghostOf(dragon);
     }
     this.ghost.object.visible = true;
     this.stand(this.ghost, hex);
@@ -132,6 +132,17 @@ export class Game {
     return check;
   }
 
+  /** Kept between drags: a new one would compile its shader again. */
+  private ghostOf(dragon: DragonId): DragonView {
+    const known = this.ghosts.get(dragon);
+    if (known && !known.isOutdated) return known;
+    known?.dispose();
+    const ghost = new DragonView(dragon);
+    this.ghosts.set(dragon, ghost);
+    this.arena.add(ghost.object);
+    return ghost;
+  }
+
   inspect(dragon: DragonId | null): void {
     const placed = this.battle.dragons.find((d) => d.id === dragon);
     this.clearAim();
@@ -139,7 +150,7 @@ export class Game {
   }
 
   clearAim(): void {
-    this.ghost?.dispose();
+    if (this.ghost) this.ghost.object.visible = false;
     this.ghost = null;
     for (const layer of [this.free, this.reach, this.cursor]) layer.show([]);
   }
@@ -212,6 +223,8 @@ export class Game {
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
+    this.crowd.land = terrain.height;
+    this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
   }
 
@@ -246,9 +259,9 @@ export class Game {
   }
 
   private play(event: BattleEvent): void {
-    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point) => toWorld(point, 0.4)));
-    if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point) => toWorld(point)));
-    if (event.type === 'death') this.effects.puff(toWorld(event.at), event.energy);
+    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'death') this.effects.puff(toWorld(event.at, this.crowd.heightOf(event.enemy)), event.energy);
     if (event.type === 'leak') {
       this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
       this.rig.jolt();
@@ -301,6 +314,8 @@ export class Game {
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
     const reach = squaredReach(rangeOf(this.level, dragon, hex));
     const origin = toPlane(hex);
-    return [...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
+    // The detour shares its last cells with the path.
+    const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
+    return [...cells.values()].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
   }
 }
