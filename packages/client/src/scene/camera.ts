@@ -7,7 +7,6 @@ import { hexToWorld } from './units.ts';
 export interface Insets {
   top: number;
   bottom: number;
-  /** Only the world map uses it: its sheet stands on the right on a phone held sideways. */
   right?: number;
 }
 

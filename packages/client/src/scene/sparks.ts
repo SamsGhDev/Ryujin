@@ -10,18 +10,16 @@ export interface Spark {
   look: SparkLook;
   at: THREE.Vector3;
   velocity?: THREE.Vector3;
-  /** Main colour; flames and suns have their own. */
   color?: string;
   size: number;
   span: number;
   gravity?: number;
 }
 
-const vertexShader = /* glsl */ `
+const vertexShader = `
   attribute vec3 aAt;
   attribute vec3 aVelocity;
   attribute vec3 aColor;
-  /** Size, gravity, look, seed. */
   attribute vec4 aShape;
   varying vec2 vSpot;
   varying vec3 vColor;
@@ -52,7 +50,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = `
   varying vec2 vSpot;
   varying vec3 vColor;
   varying vec3 vState;
@@ -65,7 +63,6 @@ const fragmentShader = /* glsl */ `
     float alpha = 0.0;
     float cover = 1.0;
     if (look < 0.5) {
-      // A tongue of fire: wide at the head, eaten away by noise as it cools.
       vec2 p = vSpot;
       p.x += (noise(vec2(vSpot.y * 2.0 - t * 5.0, vState.z * 40.0)) - 0.5) * 0.7 * (1.0 - vSpot.y) * 0.6;
       float body = 1.0 - length(vec2(p.x * (1.25 - p.y * 0.35), p.y));
@@ -76,13 +73,11 @@ const fragmentShader = /* glsl */ `
       alpha = smoothstep(0.0, 0.12, heat) * 0.95;
       cover = 0.85;
     } else if (look < 1.5) {
-      // A drop, pointed at the back.
       float body = 1.0 - length(vec2(vSpot.x * (1.5 + max(0.0, -vSpot.y) * 1.6), vSpot.y));
       alpha = smoothstep(0.0, 0.2, body) * 0.92;
       color = mix(color * 0.62, color, smoothstep(0.05, 0.55, body));
       color = mix(color, vec3(1.0), smoothstep(0.42, 0.2, length(vSpot - vec2(-0.12, 0.35))));
     } else if (look < 2.5) {
-      // A cut crystal: two facets and a bright ridge.
       float body = 1.0 - abs(vSpot.x) * 1.9 - abs(vSpot.y);
       alpha = smoothstep(0.0, 0.08, body);
       color = mix(color * (vSpot.x > 0.0 ? 0.68 : 1.0), vec3(1.0), smoothstep(0.12, 0.0, abs(vSpot.x)) * 0.8);
@@ -90,7 +85,6 @@ const fragmentShader = /* glsl */ `
       float body = 1.0 - far + (noise(vSpot * 2.0 + vState.z * 30.0) - 0.5) * 0.5;
       alpha = smoothstep(0.0, 0.6, body) * (1.0 - t) * 0.6;
     } else if (look < 4.5) {
-      // A small sun with long rays.
       float angle = atan(vSpot.y, vSpot.x);
       float ray = pow(0.5 + 0.5 * cos(angle * 8.0 + vState.z * 6.0), 6.0) * 0.6 + pow(0.5 + 0.5 * cos(angle * 5.0 - vState.z * 9.0), 8.0) * 0.4;
       float shine = pow(max(0.0, 1.0 - far), 2.0) * 1.3 + max(0.0, 1.0 - far) * ray * 0.55;
@@ -98,7 +92,6 @@ const fragmentShader = /* glsl */ `
       alpha = min(1.0, shine) * (1.0 - t * t);
       cover = 0.35;
     } else {
-      // A bubble: bright rim, clear middle, one reflection.
       float rim = smoothstep(0.5, 0.95, far) * smoothstep(1.0, 0.93, far);
       float shine = smoothstep(0.24, 0.1, length((vSpot - vec2(-0.36, 0.4)) * vec2(1.0, 1.4)));
       float swirl = noise(vSpot * 2.5 + vec2(t * 3.0, vState.z * 20.0));
@@ -110,7 +103,6 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Small pictures that always face the camera, drawn along their flight. */
 export class Sparks extends Pool {
   constructor() {
     super(new THREE.PlaneGeometry(1, 1).deleteAttribute('normal').deleteAttribute('uv'), CAPACITY, { aAt: 3, aVelocity: 3, aColor: 3, aShape: 4 }, { vertexShader, fragmentShader });

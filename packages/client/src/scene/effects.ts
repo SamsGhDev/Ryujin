@@ -8,7 +8,6 @@ import { Sparks } from './sparks.ts';
 const SKY_HEIGHT = 9;
 const BUBBLE_FLIGHT = 0.24;
 const BUBBLE_ARC = 0.5;
-/** Share of the sparks kept with reduced motion. */
 const CALM_SHARE = 0.3;
 const FULL_TURN = Math.PI * 2;
 
@@ -165,7 +164,6 @@ export class Effects {
     this.several(count, () => this.sparks.emit({ look: 'shard', at, velocity: new THREE.Vector3(spread(2.4), between(1, 3), spread(2.4)), color: pick(['#6fe4ff', '#d8fbff', '#9db4ff']), size, span: 0.4, gravity: 6 }));
   }
 
-  /** A chain of crystals inside one soft glow. */
   private lightning(from: THREE.Vector3, to: THREE.Vector3, width: number, jitter: number, steps: number, span: number): void {
     let previous = from.clone();
     for (let s = 1; s <= steps; s++) {

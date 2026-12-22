@@ -21,7 +21,6 @@ const mouths: Record<DragonId, THREE.Vector3> = {
 interface Sculpture {
   mouth: THREE.Vector3;
   light: Light;
-  /** Sculpted in relief: it always shows its side to the camera, leaning back to meet it. */
   slender?: true;
 }
 
@@ -32,7 +31,6 @@ const sculptures: Record<DragonId, Sculpture> = {
 };
 const SIDE_LEAN = 0.3;
 const SLENDER_TILT = -0.75;
-// Brings a tilted dragon back over its cell.
 const SLENDER_FORWARD = 0.7;
 const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);
 const cache = new Map<DragonId, BakedModel>();
@@ -47,7 +45,6 @@ function bakedOf(id: DragonId): BakedModel {
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Keeps a heading close to a side view, on the side it already points to. */
 function sideways(heading: number): number {
   const side = Math.sin(heading) < 0 ? -1 : 1;
   const lean = Math.atan2(Math.cos(heading), Math.abs(Math.sin(heading)));
@@ -99,7 +96,6 @@ export class DragonView {
     return null;
   }
 
-  /** True when the downloaded model has arrived since this view was built. */
   get isOutdated(): boolean {
     return !this.sky && modelOf(this.id) !== null;
   }

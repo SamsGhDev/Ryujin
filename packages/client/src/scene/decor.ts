@@ -4,10 +4,8 @@ import type { Biome, Crafts, Prop } from './biomes.ts';
 import { ball, isShared, limb, mossy, Sculpt } from './props.ts';
 
 const DARK_WOOD = 0.7;
-/** Size of the stone dragons. */
 const BIG = 1.35;
 
-/** A beam whose ends rise, as on a temple roof. */
 function archedBeam(width: number, height: number, depth: number, rise: number, taper = 1): THREE.BufferGeometry {
   const beam = new THREE.BoxGeometry(width, height, depth, 12, 1, 1);
   const position = beam.getAttribute('position');
@@ -34,7 +32,6 @@ function stoneDragon(g: Sculpt, side: number, { stone, moss }: Crafts): void {
   for (let i = 0; i < 5; i++) g.add(new THREE.ConeGeometry(0.06, 0.19, 5), look, { at: [x + (0.27 - i * 0.075) * side * BIG, (0.52 + i * 0.12) * BIG, z - 0.1 * BIG - Math.sin(i) * 0.05], turn: [-0.5, 0, -0.7 * side] });
 }
 
-/** Where the egg of the sanctuary shines, from the middle of its cell. */
 export const EGG = V(0, 0.62, 0.56);
 
 export function sanctuary({ crafts }: Biome): THREE.BufferGeometry {
@@ -58,7 +55,6 @@ export function sanctuary({ crafts }: Biome): THREE.BufferGeometry {
   return g.build();
 }
 
-/** Where the torches of a gate burn, from the middle of the gate. */
 export const TORCHES = [V(-1.12, 0.78, 0.2), V(1.12, 0.78, 0.2)];
 
 export function hunterGate({ crafts }: Biome): THREE.BufferGeometry {
@@ -96,7 +92,6 @@ export function lantern({ crafts: { stone, moss, roof, flame } }: Biome): THREE.
     .build();
 }
 
-/** Standing stones around glowing signs: a dragon placed here gets stronger. */
 export function stoneCircle({ crafts: { stone, moss, magic } }: Biome): THREE.BufferGeometry {
   const g = new Sculpt();
   const light = { color: magic, glow: 1 };
@@ -134,7 +129,6 @@ export function banner({ crafts: { timber, lacquer, gold } }: Biome): THREE.Buff
 type Build = (biome: Biome) => THREE.BufferGeometry;
 const built = new Map<Build, Map<Biome['id'], THREE.BufferGeometry>>();
 
-/** Each building is made once per biome, then shared by every terrain. */
 export function buildingOf(build: Build, biome: Biome): THREE.BufferGeometry {
   const known = built.get(build) ?? new Map<Biome['id'], THREE.BufferGeometry>();
   built.set(build, known);
@@ -155,8 +149,8 @@ export function choose(props: readonly Prop[], draw: number): Prop {
   return props.find(({ share }) => (left -= share) < 0) ?? props[props.length - 1]!;
 }
 
-export function scatter(geometry: THREE.BufferGeometry, material: THREE.Material, spots: readonly Spot[]): THREE.InstancedMesh {
-  const instances = new THREE.InstancedMesh(geometry, material, Math.max(spots.length, 1));
+export function scatter(geometry: THREE.BufferGeometry, materials: THREE.Material[], spots: readonly Spot[]): THREE.InstancedMesh {
+  const instances = new THREE.InstancedMesh(geometry, materials, Math.max(spots.length, 1));
   instances.count = spots.length;
   const matrix = new THREE.Matrix4();
   const up = V(0, 1, 0);

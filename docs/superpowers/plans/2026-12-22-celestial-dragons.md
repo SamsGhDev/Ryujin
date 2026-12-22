@@ -21,7 +21,7 @@
 - Do not edit `packages/sim`. No new runtime dependency.
 - Player-facing text is French; code and comments are English.
 - New files: at most 3 MB in total, 700 KB per dragon.
-- Triangles: at most 15,000 per dragon, 1,500 per hunter.
+- Triangles: at most 15,000 per dragon, 1,500 per hunter, 600 for the hound, which comes in hordes.
 - At least 30 fps with 90 enemies; loading under 5 seconds on 4G.
 - Until delivery 2 is on `main`, change only `scene/dragons.ts`, `src/models/`, the 3D files and new files outside `scripts/` and `e2e/`. Tasks 4 to 7 start from the updated `main`.
 - Button effects end within 500 ms. Respect `prefers-reduced-motion`.
@@ -43,7 +43,7 @@ Paths below are under `packages/client/src` unless they start with `packages`, `
 ### Task 1: Mockup of the chosen style
 
 - [x] In the existing Figma file (board "Chosen style: celestial dragons, forest biome", node 12:6870), make the three phone screens and the button storyboard with Direction 4 dragons on the forest biome, with no space background.
-- [ ] In Figma, make the hexagons translucent and enlarge the hunters, as in `docs/superpowers/mockup/screens.png` (tool call limit reached on 2026-12-22).
+- [ ] In Figma, make the hexagons translucent and enlarge the hunters, as in the confirmed mockup (kept outside the repository) (tool call limit reached on 2026-12-22).
 - [x] **Gate:** the owner confirmed the mockup on 2026-12-22.
 
 ### Task 2: Okibi alone, in the game

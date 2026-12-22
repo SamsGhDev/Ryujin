@@ -1,8 +1,16 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { createGame, openMap, tapPlace } from './explorer.ts';
+import type { Player } from '@ryujin/server/protocol';
+import { openMap, tapPlace } from './explorer.ts';
 
 const SMALL = { width: 320, height: 568 };
+const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], won: [] };
+
+async function openAsMember(page: Page): Promise<void> {
+  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.goto('/?debug');
+  await expect(page.locator('#player-name')).toHaveText(player.name);
+}
 
 async function open(page: Page): Promise<void> {
   await page.goto('/?debug');
@@ -12,7 +20,6 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('.rouse')).toHaveCount(0);
 }
 
-/** Presses and clicks in one go, so that slow frames cannot hide the effect from the test. */
 const press = (page: Page, selector: string, times = 1) =>
   page.evaluate(
     ([target, count]) => {
@@ -42,14 +49,14 @@ test('the play button wakes a fire dragon that outlives the home screen', async 
   await expect(page.locator('.rouse')).toHaveCount(0);
 });
 
-test('the effect of a gone button never lands on another button', async ({ page }, { retry }) => {
-  await createGame(page, `Flammes ${retry}`);
+test('the effect of a gone button never lands on another button', async ({ page }) => {
+  await openAsMember(page);
   expect(await press(page, '#open-account')).toMatchObject({ screen: 'account', elements: [] });
 });
 
-test('a phone held sideways keeps the selected place clear of the map sheet', async ({ page }, { retry }) => {
+test('a phone held sideways keeps the selected place clear of the map sheet', async ({ page }) => {
   await page.setViewportSize({ width: 812, height: 375 });
-  await createGame(page, `Paysage ${retry}`);
+  await openAsMember(page);
   await openMap(page);
   await tapPlace(page, { q: 1, r: 0 });
   await expect.poll(async () => {

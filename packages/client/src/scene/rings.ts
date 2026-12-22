@@ -4,13 +4,11 @@ import { isCalm } from './motion.ts';
 
 const CAPACITY = 48;
 const HEIGHT = 0.14;
-/** Wider rings reach the highlands around them. */
 const WIDE = 1.6;
 const elements = { fire: 0, water: 1, lightning: 2, dust: 3 };
 
-const vertexShader = /* glsl */ `
+const vertexShader = `
   attribute vec3 aAt;
-  /** Radius, element, seed, 1 when the ring must not grow. */
   attribute vec4 aShape;
   varying vec2 vSpot;
   varying vec4 vState;
@@ -24,7 +22,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = `
   varying vec2 vSpot;
   varying vec4 vState;
   ${noise}
@@ -41,7 +39,6 @@ const fragmentShader = /* glsl */ `
     float alpha;
     float cover = 1.0;
     if (vState.y < 0.5) {
-      // Flames licking inwards from the front.
       vec2 lick = around * (9.0 + far * 4.0) + vState.z * 20.0;
       float tongue = noise(lick + t * 3.0) * 0.65 + noise(lick * 2.3 - t * 6.0) * 0.35;
       float heat = 1.0 - behind / (0.03 + tongue * tongue * 0.75);
@@ -51,7 +48,6 @@ const fragmentShader = /* glsl */ `
       alpha = smoothstep(0.0, 0.18, heat) * fade * 0.92;
       cover = 0.9;
     } else if (vState.y < 1.5) {
-      // A swell with ripples and foam.
       float wobble = (noise(around * 5.0 + vState.z * 20.0 + t * 2.0) - 0.5) * 0.06;
       behind += wobble;
       float crest = smoothstep(0.035, 0.0, abs(behind - 0.02));
@@ -61,7 +57,6 @@ const fragmentShader = /* glsl */ `
       color = mix(color, vec3(1.0), crest);
       alpha = max(crest, inside * (0.5 + ripple * 0.4)) * fade * 0.9;
     } else if (vState.y < 2.5) {
-      // Frost-like cracks with sharp branches.
       float sector = 6.2832 / 7.0;
       float turned = angle + vState.z * 6.0;
       float branch = abs(mod(turned, sector) - sector * 0.5) * far;
@@ -79,9 +74,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Shockwaves on the ground, under the hunters. */
 export class Rings extends Pool {
-  /** Height of the highlands on this level, which would cut wide rings. */
   relief = 0;
 
   constructor() {

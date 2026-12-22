@@ -2,7 +2,6 @@ import type { Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { hexToWorld } from './units.ts';
 
-/** A translucent hexagon with a clear border, both drawn in one pass. */
 function hexagon(size: number): THREE.BufferGeometry {
   const rings: [number, number][] = [[0, 0.3], [size - 0.1, 0.42], [size - 0.055, 0.5], [size - 0.045, 1], [size, 1]];
   const position: number[] = [];

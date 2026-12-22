@@ -7,9 +7,11 @@ const KB = 1024;
 const TOTAL_BYTES = 3 * KB * KB;
 const dragon = { triangles: 15_000, bytes: 700 * KB, pictures: ['', '-mask'] };
 const hunter = { triangles: 1500, bytes: 66 * KB, pictures: [''] };
+const hound = { ...hunter, triangles: 600 };
 const models = [
   ...['okibi', 'shizuku', 'hibana'].map((name) => ({ name, ...dragon })),
-  ...['soldier', 'runner', 'swarm'].map((name) => ({ name, ...hunter })),
+  ...['soldier', 'runner'].map((name) => ({ name, ...hunter })),
+  { name: 'swarm', ...hound },
 ];
 
 interface Gltf {
@@ -31,7 +33,7 @@ it('fits the download budget', () => {
 describe.each(models)('$name model', ({ name, triangles: most, bytes: heaviest, pictures }) => {
   it('is light enough for a phone', () => {
     const triangles = read(name).meshes.flatMap((m) => m.primitives).reduce((sum, p) => sum + read(name).accessors[p.indices]!.count / 3, 0);
-    expect(triangles).toBeGreaterThan(1000);
+    expect(triangles).toBeGreaterThan(most / 2);
     expect(triangles).toBeLessThanOrEqual(most);
     const bytes = files.filter((file) => file.startsWith(`${name}.`) || file.startsWith(`${name}-`)).reduce((sum, file) => sum + statSync(new URL(file, folder)).size, 0);
     expect(bytes).toBeLessThanOrEqual(heaviest);

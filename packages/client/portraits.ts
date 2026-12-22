@@ -10,7 +10,6 @@ declare global {
 }
 
 const SIZE = 384;
-// Where the dragon looks, where the camera stands, what it aims at from the mouth, and how much it shows.
 const poses: Record<DragonId, { look: [number, number]; from: [number, number, number]; aim: [number, number, number]; span: number }> = {
   okibi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.7 },
   shizuku: { look: [-1, 0.1], from: [0, 0.9, 1], aim: [0.4, -0.2, 0], span: 1.6 },
@@ -46,7 +45,6 @@ window.portrait = async (id) => {
   const pen = small.getContext('2d')!;
   pen.imageSmoothingQuality = 'high';
   pen.drawImage(canvas, 0, 0, SIZE, SIZE);
-  // The body fades out instead of being cut by the frame.
   const fade = pen.createRadialGradient(SIZE / 2, SIZE * 0.46, SIZE * 0.36, SIZE / 2, SIZE * 0.46, SIZE * 0.5);
   fade.addColorStop(0, '#000000');
   fade.addColorStop(1, 'transparent');

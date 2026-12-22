@@ -1,4 +1,3 @@
-// Draws the three card portraits from the dragon models: npm run portraits
 import { writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import type { Browser } from '@playwright/test';

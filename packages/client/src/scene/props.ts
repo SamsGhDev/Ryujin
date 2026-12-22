@@ -1,13 +1,12 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V, seeded } from '../models/parts.ts';
-import { leafTile, SOLID } from './materials.ts';
+import { FOLIAGE, leafTile, SOLID } from './materials.ts';
 
 type Tint = (position: THREE.Vector3, normal: THREE.Vector3) => THREE.Color;
 
 interface Look {
   color: string | Tint;
-  /** 1 shines by itself, 0 needs the sun. */
   glow?: number;
 }
 
@@ -20,12 +19,11 @@ interface Placing {
 const color = (value: THREE.ColorRepresentation): THREE.Color => new THREE.Color(value);
 const shared = new Set<THREE.BufferGeometry>();
 
-/** Kept for the whole session, and drawn by many terrains. */
 export const isShared = (geometry: THREE.BufferGeometry): boolean => shared.has(geometry);
 
-/** Collects smooth painted parts into one geometry, so that a whole tree or building is one draw. */
 export class Sculpt {
-  private readonly parts: THREE.BufferGeometry[] = [];
+  private readonly solids: THREE.BufferGeometry[] = [];
+  private readonly foliage: THREE.BufferGeometry[] = [];
 
   add(source: THREE.BufferGeometry, look: Look, { at = [0, 0, 0], turn = [0, 0, 0], scale = [1, 1, 1] }: Placing = {}): this {
     const part = source.index ? source : mergeVertices(source);
@@ -39,11 +37,10 @@ export class Sculpt {
       const paint = flat ?? (look.color as Tint)(new THREE.Vector3().fromBufferAttribute(position, i), new THREE.Vector3().fromBufferAttribute(normal, i));
       paint.toArray(colors, i * 3);
     }
-    this.push(part, colors, new Float32Array(count * 2).fill(SOLID), new Float32Array(count * 2).map((_, i) => (i % 2 ? 0 : (look.glow ?? 0))));
+    this.push(this.solids, part, colors, new Float32Array(count * 2), new Float32Array(count * 2).map((_, i) => (i % 2 ? 0 : (look.glow ?? 0))));
     return this;
   }
 
-  /** Small cards of leaves around a ball. They are lit as the ball would be, which makes them look soft. */
   leaves(center: THREE.Vector3, radius: THREE.Vector3, count: number, size: number, dark: string, light: string, tile: number, seed: number): this {
     const random = seeded(seed);
     const position: number[] = [];
@@ -74,11 +71,10 @@ export class Sculpt {
       index.push(first, first + 1, first + 2, first, first + 2, first + 3);
     }
     const part = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(position, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)).setIndex(index);
-    this.push(part, new Float32Array(colors), new Float32Array(uv), new Float32Array(count * 8).map((_, i) => (i % 2 ? 1 : 0)));
+    this.push(this.foliage, part, new Float32Array(colors), new Float32Array(uv), new Float32Array(count * 8).map((_, i) => (i % 2 ? 1 : 0)));
     return this;
   }
 
-  /** One upright card showing a tile, lit from above like the ground it grows from. */
   card(plane: THREE.PlaneGeometry, tile: number, dark: string, light: string): this {
     const [left, right] = leafTile(tile);
     const uv = plane.getAttribute('uv');
@@ -88,27 +84,31 @@ export class Sculpt {
       uv.setX(i, THREE.MathUtils.lerp(left, right, uv.getX(i)));
       plane.getAttribute('normal').setXYZ(i, 0, 1, 0);
     }
-    this.push(plane, new Float32Array(colors), uv.array as Float32Array, new Float32Array(uv.count * 2));
+    this.push(this.foliage, plane, new Float32Array(colors), uv.array as Float32Array, new Float32Array(uv.count * 2));
     return this;
   }
 
   build(): THREE.BufferGeometry {
-    const whole = mergeGeometries(this.parts);
-    for (const part of this.parts) part.dispose();
+    const parts = [...this.solids, ...this.foliage];
+    const whole = mergeGeometries(parts);
+    const cornersOf = (group: THREE.BufferGeometry[]): number => group.reduce((sum, part) => sum + part.getIndex()!.count, 0);
+    const [solid, leafy] = [cornersOf(this.solids), cornersOf(this.foliage)];
+    if (solid > 0) whole.addGroup(0, solid, SOLID);
+    if (leafy > 0) whole.addGroup(solid, leafy, FOLIAGE);
+    for (const part of parts) part.dispose();
     whole.computeBoundingSphere();
     shared.add(whole);
     return whole;
   }
 
-  private push(part: THREE.BufferGeometry, colors: Float32Array, uv: Float32Array, trait: Float32Array): void {
+  private push(group: THREE.BufferGeometry[], part: THREE.BufferGeometry, colors: Float32Array, uv: Float32Array, trait: Float32Array): void {
     part.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     part.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     part.setAttribute('trait', new THREE.BufferAttribute(trait, 2));
-    this.parts.push(part);
+    group.push(part);
   }
 }
 
-/** A smooth tube through some points, each with its own thickness: trunks, branches, statues. */
 export function limb(points: [number, number, number, number][], sides = 7, rings = points.length * 2): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => V(x, y, z)));
   const { normals, binormals } = curve.computeFrenetFrames(rings);
@@ -134,7 +134,6 @@ export function limb(points: [number, number, number, number][], sides = 7, ring
   return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(position, 3)).setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3)).setIndex(index);
 }
 
-/** A smooth ball, lumpy when `rough` is above 0. */
 export function ball(radius: number, detail: number, rough = 0, seed = 1): THREE.BufferGeometry {
   const source = new THREE.IcosahedronGeometry(radius, detail);
   source.deleteAttribute('uv');
@@ -152,7 +151,6 @@ export function ball(radius: number, detail: number, rough = 0, seed = 1): THREE
 
 const fade = (dark: string, light: string, from: number, to: number): Tint => ({ y }) => color(dark).lerp(color(light), THREE.MathUtils.smoothstep(y, from, to));
 
-/** Bare stone below, moss where rain would rest. */
 export const mossy = (stone: string, moss: string, reach = 0.68): Tint => ({ x, y, z }, normal) =>
   color(stone)
     .multiplyScalar(0.62 + 0.4 * THREE.MathUtils.smoothstep(y, -0.1, 0.4))

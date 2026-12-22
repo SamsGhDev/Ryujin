@@ -4,7 +4,6 @@ export function element<T extends HTMLElement = HTMLElement>(id: string): T {
   return found as T;
 }
 
-/** A phone held sideways: messages and heroes stand beside the content. */
 export const isShallow = (): boolean => window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
 
 export function setText(target: HTMLElement, value: string): void {

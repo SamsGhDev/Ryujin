@@ -12,12 +12,11 @@ const palettes: Record<'water' | 'fire' | 'lightning', [string, string]> = {
 
 type Element = keyof typeof palettes;
 
-const vertexShader = /* glsl */ `
+const vertexShader = `
   attribute vec3 aFrom;
   attribute vec3 aTo;
   attribute vec3 aDeep;
   attribute vec3 aBright;
-  /** Path, width, turn, arc. */
   attribute vec4 aShape;
   varying vec2 vSpot;
   varying vec3 vDeep;
@@ -33,7 +32,6 @@ const vertexShader = /* glsl */ `
     return mix(aFrom, aTo, s) + vec3(0.0, sin(s * 3.1416) * 0.5, 0.0) + coil;
   }
 
-  // aTo holds the radius, the height and the spin.
   vec3 orbit(float u, float t) {
     float grown = 1.0 - pow(1.0 - t, 2.5);
     float angle = aShape.z + u * aShape.w + t * aTo.z;
@@ -66,7 +64,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = `
   varying vec2 vSpot;
   varying vec3 vDeep;
   varying vec3 vBright;
@@ -91,7 +89,6 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Long bands: coiling along a flight, sweeping around a centre, or glowing along a line. */
 export class Ribbons extends Pool {
   constructor() {
     super(new THREE.PlaneGeometry(1, 1, 1, STEPS).deleteAttribute('normal').deleteAttribute('uv'), CAPACITY, { aFrom: 3, aTo: 3, aDeep: 3, aBright: 3, aShape: 4 }, { vertexShader, fragmentShader });

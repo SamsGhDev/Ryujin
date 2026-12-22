@@ -52,3 +52,25 @@ it('frees the textures and the ground of an old terrain, and keeps the shared mo
   expect(texture).toHaveBeenCalled();
   expect(tree).not.toHaveBeenCalled();
 });
+
+it('cuts out only the leaves, so that trunks, rocks and buildings stay cheap to draw', () => {
+  const { object } = createTerrain(forestEdge, biome);
+  const materialsOf = (wanted: THREE.BufferGeometry): THREE.Material[] => {
+    const found: THREE.Material[] = [];
+    object.traverse((node) => {
+      if (node instanceof THREE.InstancedMesh && node.geometry === wanted) found.push(...wanted.groups.map(({ materialIndex }) => (node.material as unknown as THREE.Material[])[materialIndex!]!));
+    });
+    return found;
+  };
+  const isCut = ({ alphaTest }: THREE.Material): boolean => alphaTest > 0;
+  for (const geometry of [buildingOf(sanctuary, biome), buildingOf(hunterGate, biome), ...biome.rocks().map((rock) => rock.geometry)]) {
+    expect(materialsOf(geometry).length).toBeGreaterThan(0);
+    expect(materialsOf(geometry).some(isCut)).toBe(false);
+  }
+  for (const { geometry } of biome.plants()) {
+    expect(geometry.groups).toHaveLength(2);
+    expect(geometry.groups[1]!.start + geometry.groups[1]!.count).toBe(geometry.getIndex()!.count);
+    expect(new Set(materialsOf(geometry).map(isCut))).toEqual(new Set([false, true]));
+  }
+  discard(object);
+});

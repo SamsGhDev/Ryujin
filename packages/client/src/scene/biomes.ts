@@ -4,11 +4,9 @@ import { boulder, broadleaf, conifer, flatRock, flowerTree, shrub, tuft } from '
 
 export interface Prop {
   geometry: THREE.BufferGeometry;
-  /** How often it is chosen among the props of its list. */
   share: number;
 }
 
-/** What people built: the sanctuary, the gates, the lanterns and the stone circles. */
 export interface Crafts {
   stone: string;
   moss: string;
@@ -23,7 +21,6 @@ export interface Crafts {
 export interface Biome {
   id: Level['biome'];
   ground: [string, string];
-  /** The ground under the trees, off the board. */
   wild: string;
   bloom: string;
   path: string;
@@ -33,7 +30,6 @@ export interface Biome {
   sun: { color: string; intensity: number };
   shade: { sky: string; ground: string; intensity: number };
   crafts: Crafts;
-  /** Trees. The first one also stands on blocked cells. */
   plants: () => Prop[];
   shrubs: () => Prop[];
   rocks: () => Prop[];

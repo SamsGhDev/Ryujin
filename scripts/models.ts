@@ -1,4 +1,3 @@
-// Prepares a Meshy download for the game: npm run models -- <source.glb> <name>
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 import type { Page } from '@playwright/test';
@@ -10,34 +9,26 @@ const FLOAT = 5126;
 const UNSIGNED_INT = 5125;
 const UNSIGNED_SHORT = 5123;
 const MASK_SIZE = 512;
-/** Widest angle between two faces of one flat patch. */
 const FOLD = 1.1;
-/** Empty pixels around a patch. */
 const GUTTER = 2;
 const BLEED = 24;
-/** Cells across the model when looking for the closest source vertex. */
 const GRID = 200;
-/** Pixels of the picture read from the source. */
 const SOURCE_SIZE = 2048;
 
 interface Detail {
   triangles: number;
-  /** Side of the colour picture, in pixels. */
   color: number;
   quality: number;
-  /** Dragons keep their picture and get a mask for stars. So few triangles cannot follow the source picture: hunters are unwrapped and painted again. */
   repaint: boolean;
 }
 
 const dragon: Detail = { triangles: 12_000, color: 1024, quality: 0.76, repaint: false };
 const hunter: Detail = { triangles: 1500, color: 384, quality: 0.72, repaint: true };
+const hound: Detail = { ...hunter, triangles: 600 };
 
 interface Shape {
-  /** Height in world units. */
   height: number;
-  /** Turn that makes the head look towards +Z. */
   turn: number;
-  /** Stretches a model that was sculpted too flat. */
   depth: number;
   detail: Detail;
 }
@@ -48,14 +39,13 @@ const shapes: Record<string, Shape> = {
   hibana: { height: 2.8, turn: 0, depth: 1, detail: dragon },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
-  swarm: { height: 0.62, turn: 0, depth: 1, detail: hunter },
+  swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },
 };
 
 const [source, name] = process.argv.slice(2);
 const shape = shapes[name ?? ''];
 if (!source || !name || !shape) throw new Error(`Usage: npm run models -- <source.glb> <${Object.keys(shapes).join('|')}>`);
 
-/** One shared normal per position, so that neither facets nor texture seams show in the light. */
 function smooth(geometry: THREE.BufferGeometry): void {
   const position = geometry.getAttribute('position');
   const index = geometry.getIndex()!;
@@ -78,7 +68,6 @@ interface Source {
   picture: string;
 }
 
-/** Reads the one mesh and the colour picture of a GLB file. */
 function readSource(path: string): Source {
   const bytes = readFileSync(path);
   const jsonLength = bytes.readUInt32LE(12);
@@ -126,7 +115,6 @@ const cornersOf = (geometry: THREE.BufferGeometry, triangle: number): THREE.Vect
 
 const normalOf = ([a, b, c]: THREE.Vector3[]): THREE.Vector3 => b!.clone().sub(a!).cross(c!.clone().sub(a!));
 
-/** Groups neighbouring triangles that face about the same way. */
 function groupFaces(corners: THREE.Vector3[][]): number[][] {
   const normals = corners.map(normalOf);
   const byEdge = new Map<string, number[]>();
@@ -155,7 +143,6 @@ interface Patch {
   size: THREE.Vector2;
 }
 
-/** Lays a group flat, turned to waste as little room as possible. */
 function flatten(triangles: number[], corners: THREE.Vector3[][]): Patch {
   const facing = new THREE.Quaternion().setFromUnitVectors(normalOf(corners[triangles[0]!]!).normalize(), new THREE.Vector3(0, 0, 1));
   const flat = triangles.flatMap((triangle) => corners[triangle]!.map((v) => v.clone().applyQuaternion(facing)));
@@ -167,7 +154,6 @@ function flatten(triangles: number[], corners: THREE.Vector3[][]): Patch {
   return layouts.reduce((best, patch) => (patch.size.x * patch.size.y < best.size.x * best.size.y ? patch : best));
 }
 
-/** Places the patches in rows, or returns null when they do not fit. */
 function arrange(patches: Patch[], scale: number, side: number): THREE.Vector2[] | null {
   const at = new THREE.Vector2(GUTTER, GUTTER);
   let row = 0;
@@ -182,7 +168,6 @@ function arrange(patches: Patch[], scale: number, side: number): THREE.Vector2[]
   return fits ? places : null;
 }
 
-/** Gives the geometry texture coordinates of its own, one flat patch per group of faces. */
 function unwrap(geometry: THREE.BufferGeometry, side: number): THREE.BufferGeometry {
   const corners = Array.from({ length: geometry.getIndex()!.count / 3 }, (_, triangle) => cornersOf(geometry, triangle));
   const patches = groupFaces(corners).map((group) => flatten(group, corners)).sort((a, b) => b.size.y - a.size.y);
@@ -209,7 +194,6 @@ function unwrap(geometry: THREE.BufferGeometry, side: number): THREE.BufferGeome
     .setIndex(new THREE.BufferAttribute(Uint32Array.from(index!), 1));
 }
 
-/** Finds the source vertex closest to a point, among those facing the same way. The source is dense enough for one vertex per pixel. */
 function finder(full: THREE.BufferGeometry): (point: THREE.Vector3, facing: THREE.Vector3) => number {
   full.computeVertexNormals();
   full.computeBoundingBox();
@@ -241,7 +225,6 @@ function finder(full: THREE.BufferGeometry): (point: THREE.Vector3, facing: THRE
   };
 }
 
-/** Spreads the colours into the empty pixels around each patch, so that seams stay invisible from afar. */
 function bleed(pixels: Uint8Array, side: number): void {
   for (let pass = 0; pass < BLEED; pass++) {
     const before = pixels.slice();
@@ -253,7 +236,6 @@ function bleed(pixels: Uint8Array, side: number): void {
   }
 }
 
-/** Paints the unwrapped geometry with the colours of the full model. */
 function repaint(small: THREE.BufferGeometry, full: THREE.BufferGeometry, picture: Uint8Array, pictureSide: number, side: number): Uint8Array {
   const pixels = new Uint8Array(side * side * 4);
   const closest = finder(full);
@@ -287,7 +269,6 @@ function pose(geometry: THREE.BufferGeometry, { height, turn, depth }: Shape): v
   smooth(geometry);
 }
 
-/** Three signed bytes per normal, padded to four as the format requires. */
 function packNormals(normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Int8Array {
   const packed = new Int8Array(normal.count * 4);
   for (let i = 0; i < normal.count; i++) packed.set([normal.getX(i), normal.getY(i), normal.getZ(i)].map((v) => Math.round(v * 127)), i * 4);
@@ -346,7 +327,6 @@ function writeGlb(geometry: THREE.BufferGeometry, path: string): void {
   console.log(`${path}: ${index.count / 3} triangles, ${position.count} vertices`);
 }
 
-// Red marks the starry parts and green the glowing ones, judged by colour.
 async function writeTextures(page: Page, url: string, out: string, name: string, detail: Detail): Promise<void> {
   const [color, mask] = await page.evaluate(async ({ url, colorSize, maskSize, quality, name }) => {
     const image = new Image();
@@ -400,7 +380,6 @@ async function readPicture(page: Page, url: string, side: number): Promise<Uint8
   return Buffer.from(data.split(',')[1]!, 'base64');
 }
 
-/** Saves pixels painted at a larger size than needed, which softens their edges. */
 async function writePicture(page: Page, pixels: Uint8Array, side: number, path: string, { color, quality }: Detail): Promise<void> {
   const data = await page.evaluate(async ({ pixels, side, color, quality }) => {
     const bytes = Uint8ClampedArray.from(atob(pixels), (c) => c.charCodeAt(0));

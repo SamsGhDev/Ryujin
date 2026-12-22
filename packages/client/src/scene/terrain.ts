@@ -7,7 +7,7 @@ import { buildingOf, choose, EGG, hunterGate, lantern, LANTERN_LIGHT, sanctuary,
 import type { Spot } from './decor.ts';
 import { createGround, Marks, noise, PATH_LEVEL, plazaOf, shapeGround, smooth } from './ground.ts';
 import type { Area, Land } from './ground.ts';
-import { breeze, drift, groundMaterial, halosOf, propMaterial, wispsOf } from './materials.ts';
+import { breeze, drift, groundMaterial, halosOf, propMaterials, wispsOf } from './materials.ts';
 import type { Halo } from './materials.ts';
 import { hexToWorld } from './units.ts';
 
@@ -48,7 +48,6 @@ function flightLine(level: Level, land: Land): THREE.InstancedMesh | null {
   return marks;
 }
 
-/** How thick the mist is: none on the board, everything far from it. The woods go farther to the sides, for wide screens. */
 function mistOver(level: Level, land: Land): (x: number, z: number) => number {
   const foggy = level.rule === 'fog';
   return (x, z) => {
@@ -73,7 +72,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
     wild: smooth(-0.1, 1.3, land.edge(x, z) + noise(x, z) * 0.7),
     mist: mist(x, z),
   }));
-  const props = propMaterial(marks);
+  const props = propMaterials(marks);
   const spots = new Map<THREE.BufferGeometry, Spot[]>();
   const halos: Halo[] = [];
   const { flame, magic } = biome.crafts;
@@ -92,7 +91,6 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
     halos.push({ at: V(x, land.height(x, z) + 0.05, z), radius: 1.15, color: flame }, { at: V(x, land.height(x, z) + LANTERN_LIGHT, z + 0.24), radius: 0.4, color: flame });
   };
 
-  // Blocked cells: a rock, a small tree or a bush, never tall enough to hide the cell behind.
   level.obstacles.forEach((hex, i) => {
     const { x, z } = hexToWorld(hex);
     if (i % 3 === 0) put(biome.rocks()[0]!.geometry, x, z, 1.12);
@@ -101,7 +99,6 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
     put(some(biome.rocks()), x - 0.5, z + 0.25, 0.4);
   });
 
-  // The half cells left between the rows and the straight edge of the board.
   for (let row = 0; row < level.rows; row++) {
     const x = row % 2 ? -0.5 : hexToWorld(fromOffset(level.columns - 1, 0)).x + 1.36;
     const z = row * 1.5;
@@ -127,7 +124,6 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
     if (isClear(x!, z!, 0.85)) put(some(random() < 0.68 ? biome.shrubs() : biome.rocks()), x!, z!, 0.5 + random() * 0.5);
   }
 
-  // Tufts and pebbles follow the banks of the path, where no dragon stands.
   for (let i = 0; i < 420; i++) {
     const [x, z] = [random() * 13.6 - 1.2, random() * 18 - 1.4];
     const away = land.pathDistance(x, z);
@@ -161,7 +157,6 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
   object.add(ground);
   const width = hexToWorld(fromOffset(level.columns - 1, 1)).x;
   for (const [geometry, all] of spots) {
-    // Trees far to the sides are drawn in small groups: a phone held upright skips most of them.
     const groups = new Map<string, Spot[]>();
     for (const spot of all) {
       const { x, z } = spot.at;

@@ -16,14 +16,11 @@ const ALTITUDE = 1.15;
 const CELL_WIDTH = 1.732;
 const AURA_HEIGHT = 0.06;
 const SIZE = 1.2;
-/** Hunters lean back towards the high camera, which would see only hats otherwise. */
 const LEAN = 0.45;
 const kinds = Object.keys(enemies) as EnemyKind[];
 const downloaded: HunterName[] = ['soldier', 'runner', 'swarm'];
 const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9 };
-/** Path units per radian of stride. */
 const paces: Record<EnemyKind, number> = { soldier: 130, runner: 190, swarm: 130, glider: 400, bearer: 130, healer: 130, colossus: 210 };
-/** The giant has a wider health bar and shadow. */
 const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9 };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
@@ -153,7 +150,6 @@ export class EnemyCrowd {
   private readonly previous = new Map<number, number>();
   private readonly flashes = new Map<number, number>();
   private readonly flying = new Set<number>();
-  /** Height of the land, for the shadows of enemies that leave the path. */
   land: (x: number, z: number) => number = () => GROUND;
 
   constructor() {
@@ -189,12 +185,10 @@ export class EnemyCrowd {
     this.flashes.set(id, 0.14);
   }
 
-  /** How high the enemy flew above the path before this step, even if it has just died. */
   heightOf(id: number): number {
     return this.flying.has(id) ? ALTITUDE : 0;
   }
 
-  /** Swaps in the models that arrived since the last frame. */
   private upgrade(): void {
     for (const kind of this.missing) {
       const model = readyModel(kind);
@@ -211,7 +205,6 @@ export class EnemyCrowd {
     }
   }
 
-  /** Tries a failed download again when hunters of that kind come back. */
   private request(counts: Record<EnemyKind, number>): void {
     for (const kind of this.missing) if (counts[kind] > 0 && this.bodies[kind].count === 0) modelOf(kind);
   }

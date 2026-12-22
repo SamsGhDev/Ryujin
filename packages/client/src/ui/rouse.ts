@@ -26,7 +26,6 @@ function draw(parent: SVGElement, className: string, path: string, delay = 0): S
   return shape;
 }
 
-/** Overlapping scales that light up one after the other, away from the finger. */
 function drawScales(svg: SVGElement, width: number, height: number, at: { x: number; y: number }): void {
   const size = Math.max(16, Math.sqrt((width * height) / TILES));
   const far = Math.hypot(Math.max(at.x, width - at.x), Math.max(at.y, height - at.y));
@@ -39,7 +38,6 @@ function drawScales(svg: SVGElement, width: number, height: number, at: { x: num
   }
 }
 
-/** Calls back at regular steps around the button, with the direction pointing away from it. */
 function around(width: number, height: number, step: number, visit: (x: number, y: number, outX: number, outY: number) => void): void {
   const across = Math.max(2, Math.round(width / step));
   const down = Math.max(1, Math.round(height / step));
@@ -57,7 +55,6 @@ function drawFlames(svg: SVGElement, width: number, height: number): void {
   around(width, height, 13, (x, y, outX, outY) => {
     const long = (outY > 0 ? 8 : 13) + Math.random() * 13;
     const lean = (Math.random() - 0.5) * 12;
-    // Flames lick upwards on the sides.
     const tip = [x + outX * long * 0.8 + outY * lean, y + outY * long + (outX ? -long * 0.7 : 0)];
     const [sideX, sideY] = [outY * 9, outX * 9];
     const path = (share: number) => `M${x - sideX * share} ${y - sideY * share}Q${x + outX * long * 0.6 * share} ${y + outY * long * 0.6 * share} ${x + (tip[0]! - x) * share} ${y + (tip[1]! - y) * share}Q${x + sideX * share} ${y + sideY * share} ${x + sideX * share} ${y + sideY * share}Z`;
@@ -105,7 +102,6 @@ function drawHorns(svg: SVGElement, element: Element, width: number, height: num
   const size = Math.min(1, Math.max(0.6, height / 90));
   for (const side of [1, -1]) {
     const place = document.createElementNS(SVG, 'g');
-    // Drawn for the right corner, mirrored for the left one.
     place.setAttribute('transform', `translate(${width / 2 + side * (width / 2 - 20 * size)} 2) scale(${side * size} ${size})`);
     svg.append(place);
     draw(place, 'rouse-horn', horns[element]);
@@ -118,7 +114,6 @@ function hush(): void {
   current = source = null;
 }
 
-/** Once its button has left, the effect must not seem to press the button that took its place. */
 function yieldPlace(): void {
   if (!current || !source || source.getClientRects().length > 0) return;
   const { left, top, width, height } = current.getBoundingClientRect();
@@ -129,7 +124,6 @@ function yieldPlace(): void {
   if (covered) hush();
 }
 
-/** Wakes the dragon in a button. The effect lives in the page body, so it survives a button that hides itself. */
 export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }): void {
   const { left, top, width, height } = button.getBoundingClientRect();
   if (width === 0) return;
@@ -159,7 +153,6 @@ export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }):
   timer = window.setTimeout(hush, LIFE);
 }
 
-/** Listens before the buttons do, without ever holding back their own action. */
 export function watchButtons(root: HTMLElement): void {
   const buttonOf = ({ target }: Event) => {
     const button = target instanceof Element ? target.closest('button') : null;
@@ -171,7 +164,6 @@ export function watchButtons(root: HTMLElement): void {
     if (button) rouse(button, { x: event.clientX, y: event.clientY });
   }, options);
   root.addEventListener('pointercancel', hush, options);
-  // A click without a pointer comes from a keyboard or a screen reader.
   root.addEventListener('click', (event) => {
     const button = event.detail === 0 ? buttonOf(event) : null;
     if (button) rouse(button);

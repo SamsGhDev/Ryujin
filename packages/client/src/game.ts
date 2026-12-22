@@ -67,7 +67,6 @@ export class Game {
   open(level: Level): void {
     if (level.id === this.level.id) return;
     this.level = level;
-    // Built before the old one is freed, so that both share the compiled shaders.
     const old = this.terrain;
     this.terrain = this.build(level);
     discard(old.object);
@@ -132,7 +131,6 @@ export class Game {
     return check;
   }
 
-  /** Kept between drags: a new one would compile its shader again. */
   private ghostOf(dragon: DragonId): DragonView {
     const known = this.ghosts.get(dragon);
     if (known && !known.isOutdated) return known;
@@ -314,7 +312,6 @@ export class Game {
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
     const reach = squaredReach(rangeOf(this.level, dragon, hex));
     const origin = toPlane(hex);
-    // The detour shares its last cells with the path.
     const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
     return [...cells.values()].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
   }

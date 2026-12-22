@@ -4,7 +4,6 @@ import { Pool } from './pool.ts';
 const CAPACITY = 260;
 const SIDES = 5;
 
-/** A cut crystal from (0, 0, 0) to (0, 1, 0), widest near its foot. */
 function cut(): THREE.BufferGeometry {
   const lower = new THREE.ConeGeometry(1, 0.3, SIDES, 1, true).rotateX(Math.PI).translate(0, 0.15, 0);
   const upper = new THREE.ConeGeometry(1, 0.7, SIDES, 1, true).translate(0, 0.65, 0);
@@ -14,10 +13,9 @@ function cut(): THREE.BufferGeometry {
   return geometry;
 }
 
-const vertexShader = /* glsl */ `
+const vertexShader = `
   attribute vec3 aFrom;
   attribute vec3 aTo;
-  /** Width, 1 when it grows out of the ground, seed. */
   attribute vec3 aShape;
   varying vec3 vFacet;
   varying float vAlong;
@@ -42,7 +40,7 @@ const vertexShader = /* glsl */ `
   }
 `;
 
-const fragmentShader = /* glsl */ `
+const fragmentShader = `
   varying vec3 vFacet;
   varying float vAlong;
   varying float vSeed;
@@ -55,7 +53,6 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/** Solid crystals: chained into lightning, or springing out of the ground. */
 export class Crystals extends Pool {
   constructor() {
     super(cut(), CAPACITY, { aFrom: 3, aTo: 3, aShape: 3 }, { vertexShader, fragmentShader, blended: false });

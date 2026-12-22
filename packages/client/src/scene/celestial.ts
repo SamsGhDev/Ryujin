@@ -9,12 +9,10 @@ export interface Light {
 export interface Celestial {
   material: THREE.MeshLambertMaterial;
   time: { value: number };
-  /** 0 at rest, 1 at the height of a special power. */
   fury: { value: number };
 }
 
-// Wings and tail are found by their place on the model: to the sides, and behind.
-const sway = /* glsl */ `
+const sway = `
   vPlace = position;
   float wing = smoothstep(0.4, 1.6, abs(position.x)) * smoothstep(0.8, 1.4, position.y);
   float tail = smoothstep(0.55, 1.7, -position.z) * (1.0 - wing);
@@ -24,19 +22,18 @@ const sway = /* glsl */ `
   transformed.x += tail * sin(uTime * 1.3 - position.z * 1.5) * 0.1;
 `;
 
-const starlight = /* glsl */ `
+const starlight = `
   vec4 marks = texture2D(uMask, vMapUv);
   float stars = starField(vPlace * 7.0 + vec3(0.0, -uTime * 0.12, uTime * 0.07)) + starField(vPlace * 13.0 + vec3(4.0, uTime * 0.1, 0.0)) * 0.7;
   float pulse = 0.9 + 0.1 * sin(uTime * 2.1 + vPlace.x * 3.0);
   float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);
-  // The sun stands almost overhead, so chest and wings need light of their own.
   outgoingLight += diffuseColor.rgb * (0.34 + marks.g * (0.75 + uFury * 0.8) * pulse);
   outgoingLight += uStars * stars * marks.r * (0.55 + uFury * 2.0);
   outgoingLight += uEdge * edge * (0.12 + uFury * 0.5);
   #include <opaque_fragment>
 `;
 
-const starField = /* glsl */ `
+const starField = `
   uniform sampler2D uMask;
   uniform float uTime;
   uniform float uFury;

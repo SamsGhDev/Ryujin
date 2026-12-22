@@ -4,14 +4,11 @@ import { DragonView } from '../scene/dragons.ts';
 import { modelOf } from '../scene/models.ts';
 import { element, isShallow } from './dom.ts';
 
-// Close to the camera, well above the trees.
 const NEARNESS = 0.4;
 const PROFILE = -1.05;
-// The wings come forward and sway, so they need more room than their outline.
 const FILL = 0.84;
 const SMALLEST = 130;
 
-/** Okibi watching over the home screen, in the space left free by the text. */
 export class Hero {
   private readonly game: Game;
   private readonly size = new THREE.Vector3();
@@ -36,13 +33,11 @@ export class Hero {
     this.settle(this.view.object);
   }
 
-  /** Asking for a model retries a failed download, so the questions get rarer. */
   private arrive(time: number): void {
     this.nextTry = time + this.wait;
     this.wait *= 1.6;
     if (!modelOf('okibi')) return;
     const view = new DragonView('okibi');
-    // Its shadow on the ground makes no sense in the air.
     view.object.children[0]!.visible = false;
     view.object.quaternion.copy(this.turn);
     const box = new THREE.Box3().setFromObject(view.object, true);

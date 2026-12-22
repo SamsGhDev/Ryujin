@@ -7,7 +7,7 @@ import { banner, buildingOf, choose, discard, sanctuary, scatter } from './decor
 import type { Spot } from './decor.ts';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
-import { breeze, groundMaterial, halosOf, propMaterial } from './materials.ts';
+import { breeze, groundMaterial, halosOf, propMaterials } from './materials.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
 export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
@@ -20,7 +20,6 @@ const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
 const SPACING = 1.732;
-/** Won land is a bright meadow, open land a clearing in the woods, distant land a wood sinking into the mist. */
 const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
   home: { wild: 0, mist: 0, trees: 0 },
   won: { wild: 0, mist: 0, trees: 3 },
@@ -230,7 +229,6 @@ export class WorldMap {
     return false;
   }
 
-  /** Trails leave the sanctuary and join every won place through the nearest one. */
   private trails(cells: readonly Hex[]): [number, number][][] {
     return cells.flatMap((hex) => {
       if (this.placeAt(hex) !== 'won') return [];
@@ -245,11 +243,9 @@ export class WorldMap {
     });
   }
 
-  /** The land has no visible cells: each place blends softly into the next one. */
   private markLand(cells: readonly Hex[]): Marks {
     const middle = hexToWorld(this.center);
     const reach = (VIEW_RADIUS + 1.5) * SPACING;
-    // Every point of the land asks for seven cells, so they are worked out once.
     type Cell = { place: Place; x: number; z: number };
     const cellsByKey = new Map<string, Cell>();
     const cellOf = (hex: Hex): Cell => {
@@ -345,8 +341,8 @@ export class WorldMap {
       }
       if (kind === 'won') put(buildingOf(banner, biome), { at: at.clone().add(new THREE.Vector3(-0.42, 0, -0.3)), scale: 0.8, turn: 0.2 }, 0.3);
     }
-    const material = propMaterial(marks);
-    for (const [geometry, spots] of groups) objects.push(scatter(geometry, material, spots));
+    const materials = propMaterials(marks);
+    for (const [geometry, spots] of groups) objects.push(scatter(geometry, materials, spots));
     for (const object of objects) object.traverse((node) => Object.assign(node, { frustumCulled: false, receiveShadow: false }));
     return objects;
   }

@@ -2,7 +2,6 @@ import type { DragonId, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-/** The flying hunter is built in code. */
 export type HunterName = Exclude<EnemyKind, 'glider'>;
 export type ModelName = DragonId | HunterName;
 
@@ -50,7 +49,6 @@ function download(name: ModelName): void {
     .finally(() => loading.delete(name));
 }
 
-/** Null until the model is downloaded. Asking again after a failure retries it. */
 export function modelOf(name: DragonId): Model | null;
 export function modelOf(name: HunterName): HunterModel | null;
 export function modelOf(name: ModelName): HunterModel | null {
@@ -58,11 +56,9 @@ export function modelOf(name: ModelName): HunterModel | null {
   return readyModel(name);
 }
 
-/** Like `modelOf`, but never downloads: cheap enough for every frame. */
 export function readyModel(name: ModelName): HunterModel | null {
   return ready.get(name) ?? null;
 }
 
-// The home screen comes first: models only download once it is shown.
 if (document.readyState === 'complete') modelNames.forEach(download);
 else window.addEventListener('load', () => modelNames.forEach(download), { once: true });

@@ -10,18 +10,14 @@ const PATH_BANK = 0.74;
 const PLAZA_RADIUS = 0.5;
 const MESA = { top: 0.72, foot: 0.94 };
 const HILLS = { from: 1.2, to: 6, height: 0.55 };
-/** The farthest path distance the marks can hold. */
 export const FAR = 2;
 
 export interface Land {
   height(x: number, z: number): number;
-  /** The same height without the highlands, which have their own finer surface. */
   floor(x: number, z: number): number;
   highlands: readonly THREE.Vector3[];
-  /** Distance to the middle of the nearest path or plaza. */
   pathDistance(x: number, z: number): number;
   isInside(x: number, z: number): boolean;
-  /** Distance to the board, negative inside it. */
   edge(x: number, z: number): number;
 }
 
@@ -58,7 +54,6 @@ export function distanceToLine(x: number, z: number, line: readonly Point[]): nu
 
 export const plazaOf = (level: Level): THREE.Vector3 => hexToWorld(level.path[level.path.length - 1]!).add(new THREE.Vector3(0, 0, 0.5));
 
-/** The two routes, each one coming out of the woods before its entrance. */
 function linesOf(level: Level): Point[][] {
   return [level.path, ...(level.detour ? [level.detour] : [])].map((route) => {
     const { x, z } = hexToWorld(route[0]!);
@@ -108,7 +103,6 @@ export interface Area {
   depth: number;
 }
 
-/** What the ground shows at a place. Each value goes from 0 to 1, except the path distance. */
 export interface Mark {
   path: number;
   shade: number;
@@ -118,11 +112,9 @@ export interface Mark {
 
 const byte = (value: number): number => Math.round(Math.min(1, Math.max(0, value)) * 255);
 
-/** A small picture of the land, read by every material: path, shade, undergrowth and mist. */
 export class Marks {
   readonly area: Area;
   readonly texture: THREE.DataTexture;
-  /** Points per unit of land: distances are smooth, so few are enough. */
   private readonly density: number;
   private readonly columns: number;
   private readonly rows: number;
@@ -148,7 +140,6 @@ export class Marks {
     this.texture.needsUpdate = true;
   }
 
-  /** Darkens the ground softly around a tree or a building. */
   shadow(x: number, z: number, radius: number, strength: number): void {
     const column = (x - this.area.x) * this.density;
     const row = (z - this.area.z) * this.density;
@@ -169,7 +160,6 @@ export class Marks {
   }
 }
 
-/** One smooth surface: fine on the board, coarse under the mist, with round highlands laid on it. */
 export function shapeGround(land: Land, area: Area, fine = 0.3, coarse = 1.4): THREE.BufferGeometry {
   const steps = (from: number, size: number, distance: (at: number) => number): number[] => {
     const lines = [from];

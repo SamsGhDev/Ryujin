@@ -3,24 +3,20 @@ import * as THREE from 'three';
 interface Look {
   vertexShader: string;
   fragmentShader: string;
-  /** Lets colours cover what is behind them, add light to it, or both. */
   blended?: boolean;
 }
 
-const lifetime = /* glsl */ `
+const lifetime = `
   attribute vec2 aLife;
   uniform float uTime;
-  /** 0 when the instance appears, 1 when it ends. */
   float age() { return (uTime - aLife.x) / aLife.y; }
   bool isOver() { float t = age(); return t < 0.0 || t >= 1.0; }
 `;
 
-/** One draw call for many short-lived instances. The GPU moves them, so each costs the processor nothing after \`add\`. */
 export class Pool {
   readonly object: THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
   private readonly capacity: number;
   private readonly time = { value: 0 };
-  /** Drawn empty for one frame, so that the shader is ready before the first attack. */
   private warmingUp = true;
   private next = 0;
   private end = 0;
@@ -42,7 +38,6 @@ export class Pool {
     this.object.frustumCulled = false;
   }
 
-  /** Replaces the oldest instance when the pool is full. */
   add(span: number, values: Record<string, readonly number[]>): void {
     const { geometry } = this.object;
     const index = this.next;
@@ -71,13 +66,12 @@ export class Pool {
   }
 }
 
-/** Colours as written in the shaders, without conversion: these materials draw straight to the screen. */
 export function tone(color: string): [number, number, number] {
   const { r, g, b } = new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace);
   return [r, g, b];
 }
 
-export const noise = /* glsl */ `
+export const noise = `
   float scatter(vec2 p) {
     vec3 q = fract(vec3(p.xyx) * 0.1031);
     q += dot(q, q.yzx + 33.33);

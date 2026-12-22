@@ -3,7 +3,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V } from '../models/parts.ts';
 
 const SPAN = 0.94;
-// Small enough to leave the hunters on the ground visible.
 const SIZE = 0.78;
 const COLUMNS = 24;
 const ROWS = 7;
@@ -12,7 +11,6 @@ type Paint = (at: THREE.Vector3) => THREE.Color;
 
 const color = (value: string): THREE.Color => new THREE.Color(value);
 
-/** Darker below, as on the painted hunters. */
 function shaded(base: string, low: number, high: number): Paint {
   const [dark, light] = [color(base).multiplyScalar(0.55), color(base)];
   return ({ y }) => dark.clone().lerp(light, THREE.MathUtils.smoothstep(y, low, high));
@@ -34,7 +32,6 @@ function clothPoint(across: number, along: number): THREE.Vector3 {
   return V(across * SPAN, 1 - 0.2 * side ** 2 + billow, THREE.MathUtils.lerp(front, Math.min(back, front - 0.05), along));
 }
 
-/** Cream cloth with a gold leading edge, blue tips and two red bands. */
 function clothColor(across: number, along: number): THREE.Color {
   const side = Math.abs(across);
   if (along < 0.1) return color('#e0a63c');
@@ -64,7 +61,6 @@ function strut(from: THREE.Vector3, to: THREE.Vector3, radius: number, tone: str
   return painted(rod, () => color(tone));
 }
 
-/** The flying hunter: a pilot in blue armour lying under a war kite. Feet of the pose at y = 0, looking at +Z. */
 export function glider(): THREE.BufferGeometry {
   const lying = 1.25;
   const limb = (x: number, z: number, y: number, tone: string): THREE.BufferGeometry => painted(new THREE.CapsuleGeometry(0.055, 0.24, 2, 7).rotateX(lying).translate(x, y, z), shaded(tone, y - 0.08, y + 0.06));
