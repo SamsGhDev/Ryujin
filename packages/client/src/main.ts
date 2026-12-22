@@ -10,11 +10,13 @@ import { Game } from './game.ts';
 import { Atlas } from './ui/atlas.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
-import { element, setText } from './ui/dom.ts';
+import { element, isShallow, setText } from './ui/dom.ts';
+import { Hero } from './ui/hero.ts';
 import { Hud } from './ui/hud.ts';
 import { explain } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
+import { watchButtons } from './ui/rouse.ts';
 
 declare global {
   interface Window {
@@ -26,6 +28,7 @@ type Screen = AccountScreen | 'map' | 'play' | 'result';
 
 const PANELS = ['home', 'join', 'recover', 'code', 'account', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
+const HINT_HEIGHT = 46;
 
 async function testPhone(): Promise<void> {
   const button = element<HTMLButtonElement>('check');
@@ -73,6 +76,7 @@ function boot(): void {
   });
 
   const controls = new Controls(game, hud, canvas);
+  const hero = new Hero(game);
   const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
   let ticket: Ticket | null = null;
   let card: Card | null = null;
@@ -92,6 +96,7 @@ function boot(): void {
       hud.say('Pose un premier dragon pour commencer.');
       return;
     }
+    if (paused) controls.cancel();
     game.paused = paused;
     hud.showSpeed(game.speed, paused);
     element('veil').hidden = !paused || document.body.classList.contains('is-waiting');
@@ -191,7 +196,9 @@ function boot(): void {
     const screen = document.body.dataset['screen'];
     const [header, footer] = screen === 'map' ? ['map-top', 'sheet'] : [card ? 'goals' : 'top', 'bottom'];
     const framed = screen === 'play' || screen === 'map';
-    const top = framed ? element(header!).getBoundingClientRect().bottom + 6 : 20;
+    const under = element(header!).getBoundingClientRect().bottom + 6;
+    if (framed) document.body.style.setProperty('--under-header', `${under}px`);
+    const top = framed ? under + (screen === 'play' && !isShallow() ? HINT_HEIGHT : 0) : 20;
     const bottom = framed ? spaceUnder(element(footer!)) : 20;
     game.resize(window.innerWidth, window.innerHeight, { top, bottom });
   }
@@ -236,14 +243,18 @@ function boot(): void {
   window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));
   void document.fonts.ready.then(layout);
 
+  let previous = 0;
   function loop(now: number): void {
     game.frame(now);
+    hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
+    previous = now;
     if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}, ${game.battle.enemies.length} ennemis`);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
 }
 
+watchButtons(document.body);
 element('check').addEventListener('click', () => void testPhone());
 
 try {
