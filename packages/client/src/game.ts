@@ -1,6 +1,7 @@
 import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
+import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
 import { DragonView } from './scene/dragons.ts';
@@ -10,6 +11,7 @@ import { HexHighlight } from './scene/highlight.ts';
 import { Stage } from './scene/stage.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
+import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
 import { WorldMap } from './scene/worldmap.ts';
 
@@ -17,6 +19,7 @@ const TICK = 1 / TICKS_PER_SECOND;
 const MAX_CATCH_UP = 0.25;
 const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export interface GameListener {
   changed(battle: Battle): void;
@@ -26,7 +29,7 @@ export interface GameListener {
 export class Game {
   readonly stage: Stage;
   readonly rig: CameraRig;
-  readonly map = new WorldMap();
+  readonly map: WorldMap;
   battle: Battle;
   recording: Recording = [];
   speed = 1;
@@ -34,13 +37,13 @@ export class Game {
   private level: Level;
   private readonly listener: GameListener;
   private readonly arena = new THREE.Group();
-  private terrain: THREE.Group;
+  private terrain: Terrain;
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
   private readonly views = new Map<DragonId, DragonView>();
-  private readonly free = new HexHighlight('#ffffff', 0.34, 0.86, 0.03);
-  private readonly reach = new HexHighlight('#ffd84a', 0.42, 0.92, 0.045);
-  private readonly cursor = new HexHighlight('#ffffff', 0.75, 0.95, 0.06);
+  private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
+  private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
+  private readonly cursor = new HexHighlight('#ffffff', 1, 0.95, 0.06);
   private readonly commands: Command[] = [];
   private ghost: DragonView | null = null;
   private pending = 0;
@@ -51,10 +54,11 @@ export class Game {
     this.level = level;
     this.listener = listener;
     this.stage = new Stage(canvas);
+    this.map = new WorldMap(biomeOf(level));
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
-    this.terrain = createTerrain(level);
-    this.arena.add(this.terrain, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
+    this.terrain = this.build(level);
+    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
   }
@@ -62,9 +66,10 @@ export class Game {
   open(level: Level): void {
     if (level.id === this.level.id) return;
     this.level = level;
-    discard(this.terrain);
-    this.terrain = createTerrain(level);
-    this.arena.add(this.terrain);
+    // Built before the old one is freed, so that both share the compiled shaders.
+    const old = this.terrain;
+    this.terrain = this.build(level);
+    discard(old.object);
     this.rig.frame(level);
     this.stage.refreshShadows();
   }
@@ -181,7 +186,7 @@ export class Game {
     const visible = Math.min(elapsed, 0.05);
     this.time += visible;
     if (this.map.object.visible) {
-      this.map.update(visible, this.time);
+      this.map.update(visible, this.time, calm.matches);
       this.stage.render(this.map.camera, elapsed);
       return;
     }
@@ -194,11 +199,20 @@ export class Game {
     }
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
+    if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const view of this.views.values()) view.update(visible, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed);
+  }
+
+  private build(level: Level): Terrain {
+    const biome = biomeOf(level);
+    const terrain = createTerrain(level, biome);
+    this.stage.applyBiome(biome);
+    this.arena.add(terrain.object);
+    return terrain;
   }
 
   private advance(): void {
