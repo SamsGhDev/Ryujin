@@ -88,21 +88,21 @@ Paths below are under `packages/client/src` unless they start with `packages`, `
 - `createTerrain(level: Level, biome: Biome): { object: Group; update(time: number): void }`
 - `Stage.applyBiome(biome: Biome): void` for light, sky and mist
 
-- [ ] Write failing tests: height is 0 at the centre of every buildable cell and -0.12 at the centre of every path cell; the path is continuous between neighbouring path cells; (-6, 4) is outside the board.
-- [ ] Show everything delivery 2 adds to a level: `detour`, `highlands`, `circles` and any visible effect of `rule`. Test the ground heights on both entrances.
-- [ ] Keep `heightAt` and `discard`, which `game.ts` and `worldmap.ts` use: changing level must free the old terrain. Run the ground tests on all 40 terrains.
+- [x] Write failing tests: height is 0 at the centre of every buildable cell and -0.12 at the centre of every path cell; the path is continuous between neighbouring path cells; (-6, 4) is outside the board.
+- [x] Show everything delivery 2 adds to a level: `detour`, `highlands`, `circles` and any visible effect of `rule`. Test the ground heights on both entrances.
+- [x] Keep `heightAt` and `discard`, which `game.ts` and `worldmap.ts` use: changing level must free the old terrain. Run the ground tests on all 40 terrains.
 - [ ] Give the world map the same biome, keeping its five place states and badges. **Gate:** the owner approves a capture of the map.
-- [ ] Implement the smooth ground, plants, rocks, sanctuary, gate, petals and mist. Colours come only from `Biome`. `Game` skips `update` with reduced motion.
-- [ ] Run unit tests; expect all passing.
-- [ ] Capture at 375 x 812, 320 x 568, 768 x 1024, 1440 x 900 and 812 x 375: no map edge, no facets, path and lit hexagons readable.
+- [x] Implement the smooth ground, plants, rocks, sanctuary, gate, petals and mist. Colours come only from `Biome`. `Game` skips `update` with reduced motion.
+- [x] Run unit tests; expect all passing.
+- [x] Capture at 375 x 812, 320 x 568, 768 x 1024, 1440 x 900 and 812 x 375: no map edge, no facets, path and lit hexagons readable.
 
 ### Task 5: Hunters and battle effects
 
 **Files:** add four hunter models; modify `scene/enemies.ts`, `scene/effects.ts`.
 
-- [ ] Prepare soldier, runner, hound and the flying `glider`; the task 2 unit tests must pass on them. Keep one `InstancedMesh` per kind for up to 90 enemies, no animated skeletons, and the health bars.
-- [ ] Restyle breath, bubble, lightning and the three powers: solar flames, water ribbons, crystal lightning.
-- [ ] Capture a full battle: hunter kinds are distinguishable, and burn, slow and hit colours are readable.
+- [x] Prepare soldier, runner, hound and the flying `glider`; the task 2 unit tests must pass on them. Keep one `InstancedMesh` per kind for up to 90 enemies, no animated skeletons, and the health bars.
+- [x] Restyle breath, bubble, lightning and the three powers: solar flames, water ribbons, crystal lightning.
+- [x] Capture a full battle: hunter kinds are distinguishable, and burn, slow and hit colours are readable.
 
 ### Task 6: Dragon buttons
 
@@ -110,16 +110,16 @@ Paths below are under `packages/client/src` unless they start with `packages`, `
 
 **Interfaces:** `type Element = 'fire' | 'water' | 'lightning'`, `rouse(button: HTMLButtonElement, at?: { x: number; y: number }): void`, `watchButtons(root: HTMLElement): void`. The overlay is `.rouse[data-element]`, `aria-hidden`, with `pointer-events: none`, placed in `document.body`.
 
-- [ ] Write failing e2e tests: "Jouer" shows `.rouse[data-element=fire]` on the play screen and it is gone within 1 s; Shizuku shows `water` and Hibana `lightning`; five quick taps leave at most one overlay; a cancelled drag leaves none; reduced motion shows no horns.
-- [ ] Implement scales, lit edge and horns, also for keyboard activation. A selected card glows in its element colour.
-- [ ] Run the e2e tests; expect all passing.
+- [x] Write failing e2e tests: "Jouer" shows `.rouse[data-element=fire]` on the play screen and it is gone within 1 s; Shizuku shows `water` and Hibana `lightning`; five quick taps leave at most one overlay; a cancelled drag leaves none; reduced motion shows no horns.
+- [x] Implement scales, lit edge and horns, also for keyboard activation. A selected card glows in its element colour.
+- [x] Run the e2e tests; expect all passing.
 
 ### Task 7: Layout fixes
 
 **Files:** modify `style.css`, `main.ts`; test in `e2e/play.spec.ts`.
 
-- [ ] Write failing e2e tests: at 320 x 568, `#wave` is one line high and the hint does not overlap the first path cell; the price does not overlap the top half of the portrait; pausing hides `#details`, and resuming restarts the battle.
-- [ ] Implement, then run the tests; expect all passing.
+- [x] Write failing e2e tests: at 320 x 568, `#wave` is one line high and the hint does not overlap the first path cell; the price does not overlap the top half of the portrait; pausing hides `#details`, and resuming restarts the battle.
+- [x] Implement, then run the tests; expect all passing.
 
 ### Task 8: Final check
 

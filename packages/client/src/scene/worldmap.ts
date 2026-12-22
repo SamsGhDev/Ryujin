@@ -70,6 +70,7 @@ export class WorldMap {
   private distance = 19;
   private lift = 0;
   private wantedLift = 0;
+  private margin = 0;
   private won = new Set<string>();
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
@@ -114,9 +115,10 @@ export class WorldMap {
     this.lift = this.wantedLift;
   }
 
-  resize(width: number, height: number, bottom: number): void {
+  resize(width: number, height: number, bottom: number, right = 0): void {
     Object.assign(this.size, { width, height });
     this.wantedLift = bottom / height;
+    this.margin = right / width;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -146,7 +148,7 @@ export class WorldMap {
 
   isInView(hex: Hex): boolean {
     const { x, y } = this.screenOf(hex);
-    return x > EDGE && x < this.size.width - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
+    return x > EDGE && x < this.size.width * (1 - this.margin) - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
   }
 
   update(elapsed: number, time: number, still = false): void {
@@ -155,8 +157,9 @@ export class WorldMap {
     this.lift += (this.wantedLift - this.lift) * Math.min(1, elapsed * 7);
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
     const focus = this.target.z + (this.lift * half) / Math.sin(TILT);
-    this.camera.position.set(this.target.x, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
-    this.camera.lookAt(this.target.x, 0, focus);
+    const middle = this.target.x + this.margin * half * this.camera.aspect;
+    this.camera.position.set(middle, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
+    this.camera.lookAt(middle, 0, focus);
     this.camera.updateMatrixWorld();
     (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(time * 4) * 0.2;
     const center = worldToHex(this.target.x, this.target.z);

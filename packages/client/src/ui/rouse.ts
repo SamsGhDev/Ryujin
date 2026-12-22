@@ -14,6 +14,7 @@ const horns: Record<Element, string> = {
 };
 
 let current: HTMLElement | null = null;
+let source: HTMLButtonElement | null = null;
 let timer = 0;
 
 function draw(parent: SVGElement, className: string, path: string, delay = 0): SVGPathElement {
@@ -114,7 +115,18 @@ function drawHorns(svg: SVGElement, element: Element, width: number, height: num
 function hush(): void {
   window.clearTimeout(timer);
   current?.remove();
-  current = null;
+  current = source = null;
+}
+
+/** Once its button has left, the effect must not seem to press the button that took its place. */
+function yieldPlace(): void {
+  if (!current || !source || source.getClientRects().length > 0) return;
+  const { left, top, width, height } = current.getBoundingClientRect();
+  const covered = [...document.querySelectorAll('.button')].some((button) => {
+    const box = button.getBoundingClientRect();
+    return box.width > 0 && box.left < left + width && box.right > left && box.top < top + height && box.bottom > top;
+  });
+  if (covered) hush();
 }
 
 /** Wakes the dragon in a button. The effect lives in the page body, so it survives a button that hides itself. */
@@ -143,6 +155,7 @@ export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }):
   }
   document.body.append(overlay);
   current = overlay;
+  source = button;
   timer = window.setTimeout(hush, LIFE);
 }
 
@@ -163,4 +176,5 @@ export function watchButtons(root: HTMLElement): void {
     const button = event.detail === 0 ? buttonOf(event) : null;
     if (button) rouse(button);
   }, options);
+  root.addEventListener('click', yieldPlace);
 }

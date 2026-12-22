@@ -84,7 +84,7 @@ export class Rings extends Pool {
     this.object.renderOrder = 1;
   }
 
-  burst(element: keyof typeof elements, center: THREE.Vector3, radius: number, span = 0.55): void {
-    this.add(span, { aAt: [center.x, HEIGHT, center.z], aShape: [radius, elements[element], Math.random(), isCalm() ? 1 : 0] });
+  burst(element: keyof typeof elements, center: THREE.Vector3, radius: number, span = 0.55, ground = 0): void {
+    this.add(span, { aAt: [center.x, ground + HEIGHT, center.z], aShape: [radius, elements[element], Math.random(), isCalm() ? 1 : 0] });
   }
 }

@@ -3,6 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { V } from '../models/parts.ts';
 
 const SPAN = 0.94;
+// Small enough to leave the hunters on the ground visible.
+const SIZE = 0.78;
 const COLUMNS = 24;
 const ROWS = 7;
 
@@ -80,5 +82,5 @@ export function glider(): THREE.BufferGeometry {
     strut(V(-0.42, 0.72, 0.5), V(0.42, 0.72, 0.5), 0.022, '#6b4a34'),
     strut(V(-0.42, 0.72, 0.5), V(-0.3, 1, 0.1), 0.016, '#6b4a34'),
     strut(V(0.42, 0.72, 0.5), V(0.3, 1, 0.1), 0.016, '#6b4a34'),
-  ]);
+  ]).scale(SIZE, SIZE, SIZE).translate(0, 1 - SIZE, 0);
 }

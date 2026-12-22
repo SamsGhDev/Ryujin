@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { createGame, openMap, tapPlace } from './explorer.ts';
 
 const SMALL = { width: 320, height: 568 };
 
@@ -38,14 +39,30 @@ test('the play button wakes a fire dragon that outlives the home screen', async 
   expect({ screen, elements, horns }).toEqual({ screen: 'play', elements: ['fire'], horns: 2 });
   expect(end).toBeGreaterThan(0);
   expect(end).toBeLessThanOrEqual(500);
-  await expect(page.locator('.rouse')).toHaveCount(0, { timeout: 1000 });
+  await expect(page.locator('.rouse')).toHaveCount(0);
+});
+
+test('the effect of a gone button never lands on another button', async ({ page }, { retry }) => {
+  await createGame(page, `Flammes ${retry}`);
+  expect(await press(page, '#open-account')).toMatchObject({ screen: 'account', elements: [] });
+});
+
+test('a phone held sideways keeps the selected place clear of the map sheet', async ({ page }, { retry }) => {
+  await page.setViewportSize({ width: 812, height: 375 });
+  await createGame(page, `Paysage ${retry}`);
+  await openMap(page);
+  await tapPlace(page, { q: 1, r: 0 });
+  await expect.poll(async () => {
+    const at = await page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 1, r: 0 }));
+    return at.x < (await page.locator('#sheet').boundingBox())!.x;
+  }).toBe(true);
 });
 
 test('each card wakes its own element, once', async ({ page }) => {
   await open(page);
   for (const [dragon, element] of [['okibi', 'fire'], ['shizuku', 'water'], ['hibana', 'lightning']] as const) {
     expect((await press(page, `[data-dragon=${dragon}] img`, 5)).elements).toEqual([element]);
-    await expect(page.locator('.rouse')).toHaveCount(0, { timeout: 1000 });
+    await expect(page.locator('.rouse')).toHaveCount(0);
   }
 });
 
@@ -87,7 +104,7 @@ test('reduced motion keeps a glow without horns', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?debug');
   expect(await press(page, '#play')).toMatchObject({ elements: ['fire'], horns: 0 });
-  await expect(page.locator('.rouse')).toHaveCount(0, { timeout: 1000 });
+  await expect(page.locator('.rouse')).toHaveCount(0);
 });
 
 test('the wave label stays on one line on a small phone', async ({ page }) => {

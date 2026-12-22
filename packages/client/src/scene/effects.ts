@@ -74,8 +74,8 @@ export class Effects {
   }
 
   blaze(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
-    this.rings.burst('fire', center, radius, 0.7);
-    this.later(0.12, () => this.rings.burst('fire', center, radius * 0.72, 0.6));
+    this.rings.burst('fire', center, radius, 0.7, center.y);
+    this.later(0.12, () => this.rings.burst('fire', center, radius * 0.72, 0.6, center.y));
     this.sparks.emit({ look: 'sun', at: center.clone().setY(1.2), color: '#ff9a26', size: Math.min(radius, 3) * 0.8, span: 0.6 });
     if (!isCalm()) for (let i = 0; i < 7; i++) this.ribbons.orbit('fire', center, { radius: radius * between(0.55, 0.85), height: between(0.7, 1.5), spin: 1.1 }, between(0.16, 0.26), (i / 7) * FULL_TURN, between(0.6, 0.95), between(0.55, 0.75));
     this.several(70, () => {
@@ -86,7 +86,7 @@ export class Effects {
   }
 
   flood(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
-    for (const [wait, share] of [[0, 1], [0.16, 0.8], [0.32, 0.6]] as const) this.later(wait, () => this.rings.burst('water', center, radius * share, 0.75));
+    for (const [wait, share] of [[0, 1], [0.16, 0.8], [0.32, 0.6]] as const) this.later(wait, () => this.rings.burst('water', center, radius * share, 0.75, center.y));
     if (!isCalm()) for (let i = 0; i < 9; i++) this.ribbons.orbit('water', center, { radius: radius * between(0.5, 0.95), height: between(0.5, 1.2), spin: 2.2 }, between(0.14, 0.24), (i / 9) * FULL_TURN, between(1, 1.6), between(0.7, 0.95));
     this.several(60, (share) => {
       const velocity = around(share * FULL_TURN, radius * between(1.1, 1.6), between(2.2, 4));
@@ -117,7 +117,7 @@ export class Effects {
   }
 
   land(at: THREE.Vector3): void {
-    this.rings.burst('dust', at, 1.5, 0.45);
+    this.rings.burst('dust', at, 1.5, 0.45, at.y);
     this.several(12, (share) => this.sparks.emit({ look: 'smoke', at: at.clone().setY(at.y + 0.1), velocity: around(share * FULL_TURN, 2.4, 0.5), color: pick(['#efe6d6', '#d9dfc0']), size: 0.26, span: 0.45 }));
   }
 

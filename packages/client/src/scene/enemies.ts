@@ -178,7 +178,7 @@ export class EnemyCrowd {
       body.geometry.getAttribute('stride').setX(slot, calm ? 0 : stride);
       const flash = this.flashes.get(enemy.id) ?? 0;
       if (flash > 0) color.setRGB(2.6, 2.4, 2.2);
-      else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.45 + (calm ? 0 : Math.sin(time * 18 + enemy.id) * 0.2), 0.5);
+      else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + (calm ? 0 : Math.sin(time * 14 + enemy.id) * 0.55), 0.45);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
       else color.setRGB(1, 1, 1);
       body.setColorAt(slot, color);

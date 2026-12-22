@@ -192,6 +192,11 @@ function boot(): void {
     return left > window.innerWidth / 3 ? 20 : window.innerHeight - top + 6;
   }
 
+  function spaceBeside(panel: HTMLElement): number {
+    const { left } = panel.getBoundingClientRect();
+    return left > window.innerWidth / 3 ? window.innerWidth - left : 0;
+  }
+
   function layout(): void {
     const screen = document.body.dataset['screen'];
     const [header, footer] = screen === 'map' ? ['map-top', 'sheet'] : [card ? 'goals' : 'top', 'bottom'];
@@ -200,7 +205,7 @@ function boot(): void {
     if (framed) document.body.style.setProperty('--under-header', `${under}px`);
     const top = framed ? under + (screen === 'play' && !isShallow() ? HINT_HEIGHT : 0) : 20;
     const bottom = framed ? spaceUnder(element(footer!)) : 20;
-    game.resize(window.innerWidth, window.innerHeight, { top, bottom });
+    game.resize(window.innerWidth, window.innerHeight, { top, bottom, right: framed ? spaceBeside(element(footer!)) : 0 });
   }
 
   element('play').addEventListener('click', () => (account.status === 'member' ? openMap() : train()));
@@ -219,7 +224,7 @@ function boot(): void {
   });
   window.addEventListener('resize', layout);
   new ResizeObserver(() => {
-    if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')));
+    if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')), spaceBeside(element('sheet')));
   }).observe(element('sheet'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !game.paused && game.battle.status === 'running') setPaused(true);

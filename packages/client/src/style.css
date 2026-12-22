@@ -645,6 +645,14 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #roster img { width: 56px; height: 56px; }
 }
 
+@media (max-height: 620px) {
+  #details { padding: 10px 12px 12px; }
+  #details h2 { font-size: 22px; }
+  #details p { margin-top: 2px; font-size: 15px; line-height: 1.2; }
+  .actions { margin-top: 8px; }
+  .actions .button { min-height: 44px; }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
   #bottom { inset: auto 12px 0 auto; margin: 0; max-width: 380px; }
   #sheet { inset: auto 12px 12px auto; width: 340px; margin: 0; }

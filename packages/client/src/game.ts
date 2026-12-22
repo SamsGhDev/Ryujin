@@ -96,7 +96,7 @@ export class Game {
   resize(width: number, height: number, insets: Insets): void {
     this.stage.resize(width, height);
     this.rig.fit(width, height, insets);
-    this.map.resize(width, height, insets.bottom);
+    this.map.resize(width, height, insets.bottom, insets.right);
     this.setFog();
   }
 
