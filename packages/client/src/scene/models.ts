@@ -1,18 +1,25 @@
-import type { DragonId } from '@ryujin/sim';
+import type { DragonId, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export type ModelName = DragonId;
+/** The flying hunter is built in code. */
+export type HunterName = Exclude<EnemyKind, 'glider'>;
+export type ModelName = DragonId | HunterName;
 
-export interface Model {
+export interface HunterModel {
   geometry: THREE.BufferGeometry;
   map: THREE.Texture;
+}
+
+export interface Model extends HunterModel {
   mask: THREE.Texture;
 }
 
-const modelNames: ModelName[] = ['okibi', 'shizuku', 'hibana'];
+const dragonNames: DragonId[] = ['okibi', 'shizuku', 'hibana'];
+const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm'];
+const modelNames: ModelName[] = [...dragonNames, ...hunterNames];
 
-const ready = new Map<ModelName, Model>();
+const ready = new Map<ModelName, HunterModel & Partial<Model>>();
 const loading = new Set<ModelName>();
 
 async function picture(url: string): Promise<THREE.Texture> {
@@ -24,29 +31,36 @@ async function picture(url: string): Promise<THREE.Texture> {
 
 async function load(name: ModelName): Promise<void> {
   const url = `./models/${name}`;
-  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb`), picture(`${url}.webp`), picture(`${url}-mask.webp`)]);
+  const masked = dragonNames.some((dragon) => dragon === name);
+  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb`), picture(`${url}.webp`), masked ? picture(`${url}-mask.webp`) : undefined]);
   map.colorSpace = THREE.SRGBColorSpace;
   let geometry: THREE.BufferGeometry | undefined;
   gltf.scene.traverse((node) => {
     if (node instanceof THREE.Mesh) geometry ??= node.geometry as THREE.BufferGeometry;
   });
   if (!geometry) throw new Error(`No mesh in ${url}.glb`);
-  ready.set(name, { geometry, map, mask });
+  ready.set(name, { geometry, map, ...(mask ? { mask } : {}) });
 }
 
 function download(name: ModelName): void {
   if (loading.has(name)) return;
   loading.add(name);
   load(name)
-    .catch((error: unknown) => console.warn(`Model ${name} is unavailable, using the built-in dragon`, error))
+    .catch((error: unknown) => console.warn(`Model ${name} is unavailable, using the built-in shape`, error))
     .finally(() => loading.delete(name));
 }
 
 /** Null until the model is downloaded. Asking again after a failure retries it. */
-export function modelOf(name: ModelName): Model | null {
-  const model = ready.get(name);
-  if (!model) download(name);
-  return model ?? null;
+export function modelOf(name: DragonId): Model | null;
+export function modelOf(name: HunterName): HunterModel | null;
+export function modelOf(name: ModelName): HunterModel | null {
+  if (!ready.has(name)) download(name);
+  return readyModel(name);
+}
+
+/** Like `modelOf`, but never downloads: cheap enough for every frame. */
+export function readyModel(name: ModelName): HunterModel | null {
+  return ready.get(name) ?? null;
 }
 
 // The home screen comes first: models only download once it is shown.
